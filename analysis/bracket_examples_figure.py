@@ -39,7 +39,7 @@ from constrained_calibration import ROOT
 from pnls_constants import PNLS_CONSTANTS
 from utils.extractor import load_excitation_dataset
 
-SEED, FREE, COSH, SIG = '#1f77b4', '#c0392b', '#1aa260', '0.55'
+SEED, FREE, PIN, COSH, SIG = '#1f77b4', '#c0392b', '#e67e22', '#1aa260', '0.55'
 BACK, FWD = '#f4c7c3', '#cfe2f3'
 BACK_S, FWD_S = 0.10, 0.30
 
@@ -54,9 +54,11 @@ def analyse(bag, axis, c2, k):
     md = float(np.polyfit(t, M, 1)[0])
     q = cvp.piecewise_onset_fit(t, om)
     free = cvp.cosh_onset_fit(t, om, M, onset_guess=q['onset_idx'], moment_floor=0.0)
+    pin = cvp.cosh_onset_fit(t, om, M, onset_guess=q['onset_idx'], moment_floor=0.0,
+                             pin_baseline=True)               # same fit, C pinned to the median
     cal = cvp.cosh_onset_fit(t, om, np.zeros_like(t), onset_guess=None, c2_fixed=c2,
                              moment_floor=0.0, ramp_gain=k, ramp_rate=md)
-    return dict(name=bag.name, t=t, om=om, M=M, q=q, free=free, cal=cal, seed=q['onset_idx'])
+    return dict(name=bag.name, t=t, om=om, M=M, q=q, free=free, pin=pin, cal=cal, seed=q['onset_idx'])
 
 
 def wide_profile(d, lo_s=-0.45, hi_s=0.45, n=90):
@@ -91,6 +93,7 @@ def main():
             d['dt'] = float(np.median(np.diff(d['t'])))
             d['d_free'] = (d['free']['onset_idx'] - d['seed']) * d['dt']
             d['d_cal'] = (d['cal']['onset_idx'] - d['seed']) * d['dt']
+            d['d_pin'] = (d['pin']['onset_idx'] - d['seed']) * d['dt']
             d['on_wall'] = d['free']['onset_idx'] == d['free']['sweep_lo']
             runs.append(d)
     print(f'{len(runs)} runs; on the backward wall: {sum(r["on_wall"] for r in runs)}')
@@ -105,7 +108,7 @@ def main():
     b = max(runs, key=lambda r: r['d_cal'])
     for d in (a, b):
         d['wide'] = wide_profile(d)
-        print(f'  {d["label"]}: free {d["d_free"]:+.2f} s, COSH {d["d_cal"]:+.2f} s from the seed'
+        print(f'  {d["label"]}: free {d["d_free"]:+.2f} s, pinned-C {d["d_pin"]:+.2f} s, COSH {d["d_cal"]:+.2f} s from the seed'
               f'{"  (on the wall)" if d["on_wall"] else ""}')
 
     fig, axs = plt.subplots(2, 2, figsize=(11.0, 6.4), sharex='col',
@@ -123,6 +126,7 @@ def main():
             ax.axvspan(0, hi, color=FWD, alpha=0.7, lw=0, zorder=0)
             ax.axvline(0, color=SEED, ls='--', lw=1.2, zorder=2)
             ax.axvline(d['d_free'], color=FREE, ls='--', lw=1.3, zorder=2)
+            ax.axvline(d['d_pin'], color=PIN, ls='--', lw=1.1, zorder=2)
             ax.axvline(d['d_cal'], color=COSH, ls='--', lw=1.3, zorder=2)
             ax.grid(alpha=0.25, lw=0.4)
             ax.tick_params(labelsize=8.5)
@@ -132,20 +136,23 @@ def main():
                label='time-quadratic seed fit')
         A.plot(tau, np.degrees(sg * d['free']['omega_pred']), '-', lw=1.6, color=FREE, zorder=4,
                label=r'free PNLS fit ($C_1, C_2$, onset)')
+        A.plot(tau, np.degrees(sg * d['pin']['omega_pred']), '--', lw=1.5, color=PIN, zorder=4,
+               label=r'PNLS, $C$ pinned to the pre-segment median')
         A.plot(tau, np.degrees(sg * d['cal']['omega_pred']), '-', lw=1.6, color=COSH, zorder=4,
                label=r'calibrated COSH ($C_2^{*}, K^{*}$ pinned)')
         ymax = np.degrees(om).max()
-        A.set_ylim(np.degrees(om).min() - 0.22 * ymax, ymax * 1.12)   # room below the data for the onset block
+        A.set_ylim(np.degrees(om).min() - 0.42 * ymax, ymax * 1.12)   # room below the data for the onset block
         blk = [(r'seed $j_0$ = 0 (quadratic)', SEED),
                (rf'free PNLS $j^{{*}}$ = {1e3 * d["d_free"]:+.0f} ms', FREE),
+               (rf'PNLS, pinned $C$: {1e3 * d["d_pin"]:+.0f} ms', PIN),
                (rf'calibrated COSH $t_c$ = {1e3 * d["d_cal"]:+.0f} ms', COSH)]
         for i_, (txt, colr) in enumerate(blk):          # south-east corner, clear of the rising curve
-            A.text(0.98, 0.05 + 0.075 * (len(blk) - 1 - i_), txt, transform=A.transAxes, color=colr,
+            A.text(0.98, 0.04 + 0.068 * (len(blk) - 1 - i_), txt, transform=A.transAxes, color=colr,
                    fontsize=8.5, ha='right', va='bottom')
         # band labels at mid-height, inside their bands (the curves are still low there)
-        A.text(lo - 0.015, ymax * 0.50, 'backward\n$-0.10$ s', color='#a93226', fontsize=8.5,
+        A.text(lo - 0.015, ymax * 0.26, 'backward\n$-0.10$ s', color='#a93226', fontsize=8.5,
                ha='right', va='center')
-        A.text(hi / 2, ymax * 0.50, 'forward  $+0.30$ s', color='#1f4e9a', fontsize=8.5,
+        A.text(hi / 2, ymax * 0.26, 'forward  $+0.30$ s', color='#1f4e9a', fontsize=8.5,
                ha='center', va='center')
         A.set_title(f'{tag}\n{d["label"]}', fontsize=10)
         A.set_xlim(-0.45, 0.65)
@@ -160,6 +167,11 @@ def main():
         B.plot((ks - s) * d['dt'], [d['free']['cost_of'][k_] for k_ in ks], '-', lw=1.6, color='#1f3b66',
                zorder=3, label='swept inside the bracket')
         B.plot(d['d_free'], d['free']['cost_of'][d['free']['onset_idx']], 'o', ms=7, mfc='none', mec=FREE, mew=1.6,
+               zorder=4)
+        kp = np.array(sorted(d['pin']['cost_of']))
+        B.plot((kp - s) * d['dt'], [d['pin']['cost_of'][k_] for k_ in kp], '--', lw=1.3, color=PIN,
+               zorder=3, label='swept, $C$ pinned')
+        B.plot(d['d_pin'], d['pin']['cost_of'][d['pin']['onset_idx']], 's', ms=6, mfc='none', mec=PIN, mew=1.4,
                zorder=4)
         B.set_yscale('log')
         B.set_xlabel(r'candidate onset $t_j - t_{j_0}$ [s]  (seed at 0)', fontsize=10)
