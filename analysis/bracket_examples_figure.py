@@ -45,7 +45,7 @@ from constrained_calibration import ROOT
 from pnls_constants import PNLS_CONSTANTS
 from utils.extractor import load_excitation_dataset
 
-SEED, PNLS, COSH, SIG = '#1f77b4', '#e67e22', '#1aa260', '0.55'
+SEED, PNLS, COSH, SIG = '#1f77b4', '#c0392b', '#1aa260', '0.55'
 BACK, FWD = '#f4c7c3', '#cfe2f3'
 
 
