@@ -135,18 +135,18 @@ def main():
         A.plot(tau, np.degrees(sg * d['cal']['omega_pred']), '-', lw=1.6, color=COSH, zorder=4,
                label=r'calibrated COSH ($C_2^{*}, K^{*}$ pinned)')
         ymax = np.degrees(om).max()
-        A.set_ylim(np.degrees(om).min() - 1, ymax * 1.12)
+        A.set_ylim(np.degrees(om).min() - 0.22 * ymax, ymax * 1.12)   # room below the data for the onset block
         blk = [(r'seed $j_0$ = 0 (quadratic)', SEED),
                (rf'free PNLS $j^{{*}}$ = {1e3 * d["d_free"]:+.0f} ms', FREE),
                (rf'calibrated COSH $t_c$ = {1e3 * d["d_cal"]:+.0f} ms', COSH)]
-        for i_, (txt, colr) in enumerate(blk):
-            A.text(0.98, 0.96 - 0.075 * i_, txt, transform=A.transAxes, color=colr, fontsize=8.5,
-                   ha='right', va='top')
-        ylo = np.degrees(om).min() - 1
-        A.text(lo - 0.012, ylo + 0.04 * (ymax * 1.12 - ylo), 'backward\n$-0.10$ s', color='#a93226', fontsize=8.5,
-               ha='right', va='bottom')
-        A.text(hi / 2, ylo + 0.04 * (ymax * 1.12 - ylo), 'forward  $+0.30$ s', color='#1f4e9a', fontsize=8.5,
-               ha='center', va='bottom')
+        for i_, (txt, colr) in enumerate(blk):          # south-east corner, clear of the rising curve
+            A.text(0.98, 0.05 + 0.075 * (len(blk) - 1 - i_), txt, transform=A.transAxes, color=colr,
+                   fontsize=8.5, ha='right', va='bottom')
+        # band labels at mid-height, inside their bands (the curves are still low there)
+        A.text(lo / 2, ymax * 0.50, 'backward $-0.10$ s', color='#a93226', fontsize=8.5,
+               ha='center', va='center', rotation=90)
+        A.text(hi / 2, ymax * 0.50, 'forward  $+0.30$ s', color='#1f4e9a', fontsize=8.5,
+               ha='center', va='center')
         A.set_title(f'{tag}\n{d["label"]}', fontsize=10)
         A.set_xlim(-0.45, 0.65)
         if col == 0:
