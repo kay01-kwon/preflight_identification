@@ -349,6 +349,7 @@ def _baseline_of(x: np.ndarray) -> float:
 
 def cosh_onset_fit(t, omega, moment, onset_guess,
                    sweep_back_s=0.10, sweep_ahead_s=0.30, step_s=0.01,
+                   pin_baseline=False,
                    c2_bounds=(3.0, 8.0), moment_floor=0.30, c2_fixed=None,
                    moment_floor_abs=None, ramp_gain=None, ramp_rate=None):
     """
@@ -534,7 +535,9 @@ def cosh_onset_fit(t, omega, moment, onset_guess,
     else:
         # C₂ fit per bag but tightly bounded to the physical band.
         c2_0 = float(np.clip(4.9, c2_bounds[0], c2_bounds[1]))
-        if full_sweep:
+        # pin_baseline: the seeded locator with C pinned to the pre-segment
+        # median (ablation of the fitted-baseline convention)
+        if full_sweep or pin_baseline:
             def model(p, tau, C0):
                 C1, C2 = p
                 return C1 * (np.cosh(np.clip(C2 * tau, 0, 30)) - 1) + C0
@@ -929,6 +932,7 @@ def extract_piecewise(
     moment_floor_abs: Optional[float] = None,
     ramp_gain: Optional[float] = None,
     free_seed: bool = True,
+    pin_baseline: bool = False,
 ) -> CriticalValueResult:
     """
     Extract critical values using onset detection.
@@ -1006,6 +1010,7 @@ def extract_piecewise(
         pw = cosh_onset_fit(t[win], omega[win], moment[win], onset_guess=guess,
                             c2_bounds=c2_bounds, c2_fixed=cosh_c2,
                             moment_floor=0.0, moment_floor_abs=moment_floor_abs,
+                            pin_baseline=pin_baseline,
                             ramp_gain=ramp_gain, ramp_rate=m_dot)
     else:
         pw = piecewise_onset_fit(t[win], omega[win], robust=robust,
