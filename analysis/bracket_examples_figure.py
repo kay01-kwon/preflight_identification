@@ -143,8 +143,8 @@ def main():
             A.text(0.98, 0.05 + 0.075 * (len(blk) - 1 - i_), txt, transform=A.transAxes, color=colr,
                    fontsize=8.5, ha='right', va='bottom')
         # band labels at mid-height, inside their bands (the curves are still low there)
-        A.text(lo / 2, ymax * 0.50, 'backward $-0.10$ s', color='#a93226', fontsize=8.5,
-               ha='center', va='center', rotation=90)
+        A.text(lo - 0.015, ymax * 0.50, 'backward\n$-0.10$ s', color='#a93226', fontsize=8.5,
+               ha='right', va='center')
         A.text(hi / 2, ymax * 0.50, 'forward  $+0.30$ s', color='#1f4e9a', fontsize=8.5,
                ha='center', va='center')
         A.set_title(f'{tag}\n{d["label"]}', fontsize=10)
@@ -169,8 +169,8 @@ def main():
             B.text((lo - 0.45) / 2, cs.min() * 1.45, 'ridge beyond the wall:\ncost flat or lower,\nnothing stops a drift',
                    color='#a93226', fontsize=8.5, ha='center', va='bottom')
         else:
-            B.text(hi * 0.55, cs.max() * 0.4, 'no ridge forward:\ncost rises steeply', color='#1f4e9a',
-                   fontsize=8.5, ha='center', va='top')
+            B.text(0.03, 0.95, 'no ridge forward:\ncost rises steeply', color='#1f4e9a',
+                   fontsize=8.5, ha='left', va='top', transform=B.transAxes)
     fig.savefig(out, dpi=600, bbox_inches='tight')
     print('written', out)
 
